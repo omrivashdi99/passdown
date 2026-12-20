@@ -16,7 +16,7 @@ Read this first, then open Claude Code in this folder. Claude reads `CLAUDE.md` 
 | **E. OpenAI key** | ⬜ **To do** |
 | **F. Stripe sandbox, product, webhook** | ⬜ **To do** |
 | **I. Full test** | ⬜ **To do** |
-| **K. Vercel deploy** | ⬜ **To do** |
+| K. Vercel deploy: live at https://passdown-xi.vercel.app | ✅ Done |
 | Course extension | ⬜ **To do** (partners) |
 
 Until the keys are added, the app shows clear messages such as "OPENAI_API_KEY is not set".
@@ -74,13 +74,12 @@ No redeploy needed: the functions read the secrets on the next call.
 7. **Billing:** Upgrade → test card `4242 4242 4242 4242`, any future date, any CVC → the club shows **PassDown Club**. Then **Manage subscription** opens the portal.
 8. **Members:** invite a second Google account (must be a Google test user), copy the invite link, open it signed in as that account → it sees only that club.
 
-## 5. Deploy to Vercel (step K)
+## 5. Vercel (step K): ✅ done
 
-1. vercel.com → **Add New → Project** → import this repo.
-2. Add the 2 variables from `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
-3. **Deploy** and copy the live URL.
-4. Supabase → **Authentication → URL Configuration → Redirect URLs** → add `https://<vercel-url>/**`.
-5. Google Cloud → client **PassDown web** → **Authorized JavaScript origins** → add `https://<vercel-url>`.
+Live site: **https://passdown-xi.vercel.app**. Vercel project `passdown` (owner's account) redeploys automatically
+on every push to `main`. It holds the 2 variables from `.env.example` (type **Config**; they are not secret).
+That URL is already allowed in Supabase (Redirect URLs) and Google Cloud (Authorized JavaScript origins).
+The secret keys (OpenAI, Stripe) never go to Vercel; they live only in Supabase secrets.
 
 ## How it fits together
 
