@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/useUser";
+import { FadeIn } from "@/components/motion";
+import { Icon, PageLoader } from "@/components/ui";
 
 /** The successor opens this link, signs in with Google, and joins the club. */
 export default function InviteView() {
@@ -23,14 +25,17 @@ export default function InviteView() {
   }, [user, token, router]);
 
   return (
-    <div className="py-16 text-center">
+    <div className="py-16">
       {error ? (
-        <>
-          <p className="text-red-600">{error}</p>
-          {user && <p className="mt-2 text-sm text-zinc-500">You are signed in as {user.email}.</p>}
-        </>
+        <FadeIn className="card mx-auto max-w-md p-6 text-center">
+          <span className="mx-auto grid size-11 place-items-center rounded-full bg-danger-50 text-danger-600">
+            <Icon.Alert size={20} />
+          </span>
+          <p className="mt-4 text-danger-700">{error}</p>
+          {user && <p className="mt-2 text-sm text-subtle">You are signed in as {user.email}.</p>}
+        </FadeIn>
       ) : (
-        <p className="text-zinc-600">Joining the club…</p>
+        <PageLoader label="Joining the club…" />
       )}
     </div>
   );

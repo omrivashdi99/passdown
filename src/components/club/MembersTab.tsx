@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { ClubContext } from "./ClubView";
+import { AnimatePresence, motion } from "motion/react";
+import { Button, Notice, quickFade, riseItem, softSpring, spring } from "@/components/motion";
+import { Avatar, Icon } from "@/components/ui";
 
 type Member = { user_id: string; role: string; email: string | null; name: string | null };
 type Invite = { id: string; email: string; token: string; role: string; accepted_at: string | null };
@@ -74,83 +77,139 @@ export default function MembersTab({ club, isOwner, userId }: ClubContext) {
 
   return (
     <div className="space-y-6">
-      <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
-        {members.map((m) => (
-          <li key={m.user_id} className="flex items-center justify-between px-4 py-3">
-            <div>
-              <div className="font-medium">
-                {m.name ?? m.email ?? "Member"} {m.user_id === userId && <span className="text-zinc-400">(you)</span>}
+      <ul className="card divide-y divide-line overflow-hidden">
+        <AnimatePresence initial={false}>
+          {members.map((m) => (
+            <motion.li
+              key={m.user_id}
+              variants={riseItem}
+              initial="hidden"
+              animate="show"
+              exit="exit"
+              layout="position"
+              className="flex items-center justify-between gap-3 px-4 py-3"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar text={m.name ?? m.email ?? "M"} />
+                <div className="min-w-0">
+                  <div className="truncate font-medium">
+                    {m.name ?? m.email ?? "Member"} {m.user_id === userId && <span className="text-subtle">(you)</span>}
+                  </div>
+                  <div className="truncate text-sm text-subtle">{m.email}</div>
+                </div>
               </div>
-              <div className="text-sm text-zinc-500">{m.email}</div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="rounded bg-zinc-100 px-2 py-0.5 text-xs font-semibold capitalize">{m.role}</span>
-              {isOwner && m.user_id !== userId && (
-                <button onClick={() => removeMember(m)} className="text-sm text-zinc-500 hover:text-red-600">
-                  Remove
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
+              <div className="flex shrink-0 items-center gap-2">
+                <span
+                  className={`badge capitalize ${m.role === "owner" ? "bg-brand-50 text-brand-700" : "bg-zinc-100 text-muted"}`}
+                >
+                  {m.role}
+                </span>
+                {isOwner && m.user_id !== userId && (
+                  <Button
+                    onClick={() => removeMember(m)}
+                    className="btn btn-ghost btn-sm hover:bg-danger-50! hover:text-danger-700!"
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ul>
 
       {isOwner ? (
         <div className="space-y-4">
-          <form onSubmit={invite} className="max-w-xl space-y-3 rounded-lg border border-zinc-200 bg-white p-4">
-            <h2 className="font-semibold">Invite your successor</h2>
-            <p className="text-sm text-zinc-500">
-              Create an invite, then send them the link. They must sign in with Google using this exact email.
-            </p>
+          <form onSubmit={invite} className="card max-w-xl space-y-4 p-5 sm:p-6">
+            <div>
+              <h2 className="font-semibold">Invite your successor</h2>
+              <p className="mt-0.5 text-sm text-subtle">
+                Create an invite, then send them the link. They must sign in with Google using this exact email.
+              </p>
+            </div>
             <div className="flex flex-wrap gap-2">
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="successor@school.edu"
-                className="min-w-0 flex-1 rounded border border-zinc-300 px-3 py-2"
+                aria-label="Successor email"
+                className="input min-w-0 flex-1 basis-56"
                 required
               />
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as "member" | "owner")}
-                className="rounded border border-zinc-300 px-2 py-2"
+                aria-label="Role"
+                className="input w-auto cursor-pointer pr-8"
               >
                 <option value="member">Member</option>
                 <option value="owner">Owner</option>
               </select>
-              <button className="rounded bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">
+              <Button className="btn btn-primary">
+                <Icon.Plus />
                 Create invite
-              </button>
+              </Button>
             </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            <AnimatePresence>{error && <Notice>{error}</Notice>}</AnimatePresence>
           </form>
 
           {invites.length > 0 && (
-            <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
-              {invites.map((inv) => (
-                <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                  <span>
-                    {inv.email} · <span className="capitalize">{inv.role}</span> ·{" "}
-                    {inv.accepted_at ? <span className="text-green-700">Accepted</span> : "Pending"}
-                  </span>
-                  {!inv.accepted_at && (
-                    <span className="flex gap-3">
-                      <button onClick={() => copy(inv.token)} className="text-indigo-700 hover:underline">
-                        {copied === inv.token ? "Copied!" : "Copy invite link"}
-                      </button>
-                      <button onClick={() => cancelInvite(inv.id)} className="text-zinc-500 hover:text-red-600">
-                        Cancel
-                      </button>
+            <ul className="card divide-y divide-line overflow-hidden">
+              <AnimatePresence initial={false}>
+                {invites.map((inv) => (
+                  <motion.li
+                    key={inv.id}
+                    layout="position"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0, transition: softSpring }}
+                    exit={{ opacity: 0, transition: quickFade }}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                  >
+                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="truncate font-medium">{inv.email}</span>
+                      <span className="badge bg-zinc-100 text-muted capitalize">{inv.role}</span>
+                      {inv.accepted_at ? (
+                        <span className="badge bg-success-50 text-success-700">
+                          <Icon.Check size={11} strokeWidth={2.6} />
+                          Accepted
+                        </span>
+                      ) : (
+                        <span className="badge bg-warning-50 text-warning-700">Pending</span>
+                      )}
                     </span>
-                  )}
-                </li>
-              ))}
+                    {!inv.accepted_at && (
+                      <span className="flex gap-1">
+                        <Button onClick={() => copy(inv.token)} className="btn btn-secondary btn-sm min-w-[148px]">
+                          <AnimatePresence mode="wait" initial={false}>
+                            <motion.span
+                              key={copied === inv.token ? "copied" : "copy"}
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0, transition: spring }}
+                              exit={{ opacity: 0, y: -4, transition: quickFade }}
+                              className={`inline-flex items-center gap-1.5 ${copied === inv.token ? "text-success-700" : ""}`}
+                            >
+                              {copied === inv.token ? <Icon.Check size={14} /> : <Icon.Copy size={14} />}
+                              {copied === inv.token ? "Copied!" : "Copy invite link"}
+                            </motion.span>
+                          </AnimatePresence>
+                        </Button>
+                        <Button
+                          onClick={() => cancelInvite(inv.id)}
+                          className="btn btn-ghost btn-sm hover:bg-danger-50! hover:text-danger-700!"
+                        >
+                          Cancel
+                        </Button>
+                      </span>
+                    )}
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ul>
           )}
         </div>
       ) : (
-        <p className="text-sm text-zinc-500">Only the club owner can invite people.</p>
+        <p className="text-sm text-subtle">Only the club owner can invite people.</p>
       )}
     </div>
   );

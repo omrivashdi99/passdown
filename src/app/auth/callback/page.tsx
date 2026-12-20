@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NEXT_KEY, supabase } from "@/lib/supabase";
+import { FadeIn } from "@/components/motion";
+import { Icon, PageLoader } from "@/components/ui";
 
 /** Google sends people back here. The Supabase client finishes the login from the URL code. */
 export default function AuthCallback() {
@@ -31,16 +33,20 @@ export default function AuthCallback() {
   }, [router]);
 
   return (
-    <div className="py-16 text-center">
+    <div className="py-16">
       {error ? (
-        <>
-          <p className="text-red-600">{error}</p>
-          <Link href="/" className="mt-4 inline-block text-indigo-700 underline">
+        <FadeIn className="card mx-auto max-w-md p-6 text-center">
+          <span className="mx-auto grid size-11 place-items-center rounded-full bg-danger-50 text-danger-600">
+            <Icon.Alert size={20} />
+          </span>
+          <p className="mt-4 text-danger-700">{error}</p>
+          <Link href="/" className="btn btn-secondary mt-5">
+            <Icon.ArrowLeft />
             Back to sign in
           </Link>
-        </>
+        </FadeIn>
       ) : (
-        <p className="text-zinc-600">Signing you in…</p>
+        <PageLoader label="Signing you in…" />
       )}
     </div>
   );

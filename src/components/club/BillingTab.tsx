@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { callFunction } from "@/lib/supabase";
 import type { ClubContext } from "./ClubView";
+import { AnimatePresence, motion } from "motion/react";
+import { Button, Notice, riseItem, spring, staggerList } from "@/components/motion";
+import { Icon, Spinner } from "@/components/ui";
 
 export default function BillingTab({ club, isOwner, reloadClub, checkout }: ClubContext & { checkout: string | null }) {
   const [busy, setBusy] = useState(false);
@@ -29,73 +32,112 @@ export default function BillingTab({ club, isOwner, reloadClub, checkout }: Club
 
   const paid = club.plan === "club";
 
+  const plans = [
+    {
+      key: "free",
+      name: "Free",
+      price: "$0",
+      period: "",
+      features: ["3 files", "10 questions per month", "One handover guide", "Invite your successor"],
+      current: !paid,
+    },
+    {
+      key: "club",
+      name: "PassDown Club",
+      price: "$29",
+      period: " per club / year",
+      features: [
+        "Unlimited files (fair use)",
+        "Unlimited questions (fair use)",
+        "Regenerate the guide anytime",
+        "Invite your successor",
+      ],
+      current: paid,
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      {checkout === "success" && (
-        <p className="rounded bg-green-50 px-4 py-2 text-green-800">
-          {paid ? "Payment received. Your club is now on PassDown Club." : "Payment received. Activating your plan…"}
-        </p>
-      )}
-      {checkout === "cancel" && <p className="rounded bg-zinc-100 px-4 py-2 text-zinc-700">Checkout cancelled.</p>}
+      <AnimatePresence mode="wait">
+        {checkout === "success" && (
+          <Notice key={paid ? "paid" : "activating"} tone="success">
+            <span className="inline-flex items-center gap-2">
+              {paid ? <Icon.Check size={16} /> : <Spinner size={14} />}
+              {paid ? "Payment received. Your club is now on PassDown Club." : "Payment received. Activating your plan…"}
+            </span>
+          </Notice>
+        )}
+        {checkout === "cancel" && (
+          <Notice key="cancel" tone="neutral">
+            Checkout cancelled.
+          </Notice>
+        )}
+      </AnimatePresence>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className={`rounded-lg border bg-white p-5 ${!paid ? "border-indigo-500" : "border-zinc-200"}`}>
-          <h2 className="font-semibold">Free</h2>
-          <p className="text-2xl font-bold">$0</p>
-          <ul className="mt-3 space-y-1 text-sm text-zinc-600">
-            <li>3 files</li>
-            <li>10 questions per month</li>
-            <li>One handover guide</li>
-            <li>Invite your successor</li>
-          </ul>
-          {!paid && <p className="mt-3 text-sm font-semibold text-indigo-700">Current plan</p>}
-        </div>
-        <div className={`rounded-lg border bg-white p-5 ${paid ? "border-indigo-500" : "border-zinc-200"}`}>
-          <h2 className="font-semibold">PassDown Club</h2>
-          <p className="text-2xl font-bold">
-            $29<span className="text-base font-normal text-zinc-500"> per club / year</span>
-          </p>
-          <ul className="mt-3 space-y-1 text-sm text-zinc-600">
-            <li>Unlimited files (fair use)</li>
-            <li>Unlimited questions (fair use)</li>
-            <li>Regenerate the guide anytime</li>
-            <li>Invite your successor</li>
-          </ul>
-          {paid && (
-            <p className="mt-3 text-sm font-semibold text-indigo-700">
-              Current plan
-              {club.plan_renews_at && ` · renews ${new Date(club.plan_renews_at).toLocaleDateString()}`}
+      <motion.div variants={staggerList} initial="hidden" animate="show" className="grid gap-4 sm:grid-cols-2">
+        {plans.map((plan) => (
+          <motion.div
+            key={plan.key}
+            variants={riseItem}
+            className={`relative rounded-3xl border bg-surface p-6 transition-colors duration-300 ${
+              plan.current ? "border-brand-400 ring-4 ring-brand-100" : "border-line shadow-card"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="font-semibold">{plan.name}</h2>
+              {plan.current && (
+                <motion.span
+                  initial={{ opacity: 0, scale: 0.85 }}
+                  animate={{ opacity: 1, scale: 1, transition: spring }}
+                  className="badge bg-brand-600 text-white"
+                >
+                  Current plan
+                </motion.span>
+              )}
+            </div>
+            <p className="mt-3 text-3xl font-semibold tracking-tight">
+              {plan.price}
+              {plan.period && <span className="text-base font-normal text-subtle">{plan.period}</span>}
             </p>
-          )}
-        </div>
-      </div>
+            <ul className="mt-5 space-y-2.5 text-sm text-muted">
+              {plan.features.map((f) => (
+                <li key={f} className="flex items-center gap-2.5">
+                  <span className="grid size-5 place-items-center rounded-full bg-brand-50 text-brand-700">
+                    <Icon.Check size={12} strokeWidth={2.4} />
+                  </span>
+                  {f}
+                </li>
+              ))}
+            </ul>
+            {plan.key === "club" && paid && club.plan_renews_at && (
+              <p className="mt-4 text-sm font-medium text-brand-700">
+                Renews {new Date(club.plan_renews_at).toLocaleDateString()}
+              </p>
+            )}
+          </motion.div>
+        ))}
+      </motion.div>
 
       {isOwner ? (
         <div className="flex flex-wrap gap-3">
           {!paid && (
-            <button
-              onClick={() => go("checkout")}
-              disabled={busy}
-              className="rounded bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
+            <Button onClick={() => go("checkout")} disabled={busy} className="btn btn-primary btn-lg">
+              {busy ? <Spinner /> : <Icon.Sparkle />}
               {busy ? "Opening Stripe…" : "Upgrade for $29/year"}
-            </button>
+            </Button>
           )}
           {club.stripe_customer_id && (
-            <button
-              onClick={() => go("portal")}
-              disabled={busy}
-              className="rounded border border-zinc-300 px-4 py-2 font-semibold hover:bg-zinc-100 disabled:opacity-50"
-            >
+            <Button onClick={() => go("portal")} disabled={busy} className="btn btn-secondary btn-lg">
+              <Icon.Card />
               Manage subscription
-            </button>
+            </Button>
           )}
         </div>
       ) : (
-        <p className="text-sm text-zinc-500">Only the club owner can change the plan.</p>
+        <p className="text-sm text-subtle">Only the club owner can change the plan.</p>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <p className="text-xs text-zinc-400">Payments run in Stripe test mode. Test card: 4242 4242 4242 4242.</p>
+      <AnimatePresence>{error && <Notice>{error}</Notice>}</AnimatePresence>
+      <p className="text-xs text-subtle">Payments run in Stripe test mode. Test card: 4242 4242 4242 4242.</p>
     </div>
   );
 }

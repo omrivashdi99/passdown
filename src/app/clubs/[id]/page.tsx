@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { PageLoader } from "@/components/ui";
 import ClubView from "@/components/club/ClubView";
 
 export default function ClubPage() {
   return (
-    <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<PageLoader />}>
       <ClubView />
     </Suspense>
   );

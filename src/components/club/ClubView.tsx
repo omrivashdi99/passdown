@@ -11,6 +11,9 @@ import GuideTab from "./GuideTab";
 import AskTab from "./AskTab";
 import MembersTab from "./MembersTab";
 import BillingTab from "./BillingTab";
+import { AnimatePresence, motion } from "motion/react";
+import { FadeIn, quickFade, softSpring, spring } from "@/components/motion";
+import { Avatar, Icon, PageLoader } from "@/components/ui";
 
 export type Club = {
   id: string;
@@ -32,6 +35,15 @@ const TABS = [
   ["billing", "Billing"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+
+const TAB_ICONS: Record<Tab, (p: { size?: number; className?: string }) => React.ReactNode> = {
+  files: Icon.File,
+  gaps: Icon.Question,
+  guide: Icon.Book,
+  ask: Icon.Chat,
+  members: Icon.Users,
+  billing: Icon.Card,
+};
 
 export default function ClubView() {
   const { id } = useParams<{ id: string }>();
@@ -69,51 +81,94 @@ export default function ClubView() {
 
   if (notFound) {
     return (
-      <p>
-        Club not found, or you are not a member.{" "}
-        <Link href="/clubs" className="text-indigo-700 underline">
+      <FadeIn className="card mx-auto max-w-md p-6 text-center">
+        <p className="text-muted">Club not found, or you are not a member.</p>
+        <Link href="/clubs" className="btn btn-secondary mt-4">
+          <Icon.ArrowLeft />
           Back to my clubs
         </Link>
-      </p>
+      </FadeIn>
     );
   }
-  if (!user || !club) return <p className="text-zinc-500">Loading…</p>;
+  if (!user || !club) return <PageLoader />;
 
   const ctx: ClubContext = { club, isOwner, userId: user.id, reloadClub };
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/clubs" className="text-sm text-zinc-500 hover:text-indigo-700">
-          ← My clubs
+      <FadeIn>
+        <Link
+          href="/clubs"
+          className="group inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-brand-700"
+        >
+          <Icon.ArrowLeft
+            size={14}
+            className="transition-transform duration-300 ease-(--ease-out-expo) group-hover:-translate-x-0.5"
+          />
+          My clubs
         </Link>
-        <h1 className="mt-1 text-2xl font-bold">{club.name}</h1>
-        <p className="text-sm text-zinc-500">
-          {club.school ?? "No school set"} · {club.plan === "club" ? "PassDown Club" : "Free plan"} ·{" "}
-          {isOwner ? "Owner" : "Member"}
-        </p>
-      </div>
+        <div className="mt-3 flex items-center gap-4">
+          <Avatar text={club.name} size={52} />
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{club.name}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-subtle">
+              <span>{club.school ?? "No school set"}</span>
+              <span className={`badge ${club.plan === "club" ? "bg-brand-50 text-brand-700" : "bg-zinc-100 text-muted"}`}>
+                {club.plan === "club" ? "PassDown Club" : "Free plan"}
+              </span>
+              <span className="badge bg-zinc-100 text-muted">{isOwner ? "Owner" : "Member"}</span>
+            </div>
+          </div>
+        </div>
+      </FadeIn>
 
-      <nav className="flex flex-wrap gap-1 border-b border-zinc-200">
-        {TABS.map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => router.replace(`/clubs/${id}?tab=${key}`)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-              tab === key ? "border-indigo-600 text-indigo-700" : "border-transparent text-zinc-600 hover:text-zinc-900"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <nav
+        aria-label="Club sections"
+        className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+      >
+        <div className="inline-flex min-w-full gap-1 rounded-2xl border border-line bg-white/70 p-1 shadow-xs sm:min-w-0">
+          {TABS.map(([key, label]) => {
+            const TabIcon = TAB_ICONS[key];
+            const active = tab === key;
+            return (
+              <button
+                key={key}
+                onClick={() => router.replace(`/clubs/${id}?tab=${key}`)}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-200 ${
+                  active ? "text-brand-800" : "text-muted hover:text-ink"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="club-tab-indicator"
+                    transition={spring}
+                    className="absolute inset-0 rounded-xl bg-brand-50 ring-1 ring-brand-200/70"
+                  />
+                )}
+                <TabIcon size={16} className="relative" />
+                <span className="relative">{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
-      {tab === "files" && <FilesTab {...ctx} />}
-      {tab === "gaps" && <GapsTab {...ctx} />}
-      {tab === "guide" && <GuideTab {...ctx} />}
-      {tab === "ask" && <AskTab {...ctx} />}
-      {tab === "members" && <MembersTab {...ctx} />}
-      {tab === "billing" && <BillingTab {...ctx} checkout={searchParams.get("checkout")} />}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={tab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0, transition: softSpring }}
+          exit={{ opacity: 0, transition: quickFade }}
+        >
+          {tab === "files" && <FilesTab {...ctx} />}
+          {tab === "gaps" && <GapsTab {...ctx} />}
+          {tab === "guide" && <GuideTab {...ctx} />}
+          {tab === "ask" && <AskTab {...ctx} />}
+          {tab === "members" && <MembersTab {...ctx} />}
+          {tab === "billing" && <BillingTab {...ctx} checkout={searchParams.get("checkout")} />}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

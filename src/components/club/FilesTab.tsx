@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { callFunction, supabase } from "@/lib/supabase";
 import type { ClubContext } from "./ClubView";
+import { AnimatePresence, motion } from "motion/react";
+import { Button, Notice, ProgressBar, quickFade, softSpring, spring } from "@/components/motion";
+import { Icon, Spinner } from "@/components/ui";
 
 type Doc = {
   id: string;
@@ -17,10 +20,33 @@ const ACCEPT = ".pdf,.docx,.xlsx,.xls,.csv,.txt,.md";
 const FREE_FILE_LIMIT = 3;
 
 const STATUS_STYLE: Record<Doc["status"], string> = {
-  processing: "bg-amber-100 text-amber-800",
-  ready: "bg-green-100 text-green-800",
-  failed: "bg-red-100 text-red-800",
+  processing: "bg-warning-50 text-warning-700 ring-1 ring-warning-600/15",
+  ready: "bg-success-50 text-success-700 ring-1 ring-success-600/15",
+  failed: "bg-danger-50 text-danger-700 ring-1 ring-danger-600/15",
 };
+
+function StatusBadge({ status }: { status: Doc["status"] }) {
+  return (
+    <AnimatePresence mode="popLayout" initial={false}>
+      <motion.span
+        key={status}
+        initial={{ opacity: 0, scale: 0.85 }}
+        animate={{ opacity: 1, scale: 1, transition: spring }}
+        exit={{ opacity: 0, scale: 0.85, transition: quickFade }}
+        className={`badge ${STATUS_STYLE[status]}`}
+      >
+        {status === "processing" ? (
+          <Spinner size={11} />
+        ) : status === "ready" ? (
+          <Icon.Check size={11} strokeWidth={2.6} />
+        ) : (
+          <Icon.Alert size={11} strokeWidth={2.4} />
+        )}
+        {status === "processing" ? "Processing" : status === "ready" ? "Ready" : "Failed"}
+      </motion.span>
+    </AnimatePresence>
+  );
+}
 
 export default function FilesTab({ club, isOwner }: ClubContext) {
   const [docs, setDocs] = useState<Doc[]>([]);
@@ -110,8 +136,8 @@ export default function FilesTab({ club, isOwner }: ClubContext) {
   const atLimit = club.plan === "free" && docs.length >= FREE_FILE_LIMIT;
 
   return (
-    <div className="space-y-4">
-      <div
+    <div className="space-y-5">
+      <motion.div
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -123,13 +149,38 @@ export default function FilesTab({ club, isOwner }: ClubContext) {
           if (!busy && e.dataTransfer.files.length) upload(e.dataTransfer.files);
         }}
         onClick={() => !busy && inputRef.current?.click()}
-        className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center ${
-          dragging ? "border-indigo-500 bg-indigo-50" : "border-zinc-300 bg-white hover:border-indigo-400"
+        animate={{ scale: dragging ? 1.01 : 1 }}
+        whileTap={busy ? undefined : { scale: 0.995 }}
+        transition={spring}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if ((e.key === "Enter" || e.key === " ") && !busy) {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+        className={`group cursor-pointer rounded-2xl [&>*]:pointer-events-none border-2 border-dashed px-6 py-10 text-center transition-colors duration-200 ${
+          dragging
+            ? "border-brand-500 bg-brand-50"
+            : "border-line-strong bg-surface hover:border-brand-300 hover:bg-brand-50/40"
         }`}
       >
-        <p className="font-medium">{busy ? "Uploading…" : "Drag files here, or click to choose"}</p>
-        <p className="mt-1 text-sm text-zinc-500">PDF, Word (.docx), Excel (.xlsx), CSV or TXT · max 20 MB</p>
-        <p className="mt-1 text-xs text-zinc-400">
+        <motion.span
+          animate={{ y: dragging ? -4 : 0, scale: dragging ? 1.08 : 1 }}
+          transition={spring}
+          className={`mx-auto grid size-12 place-items-center rounded-2xl transition-colors duration-200 ${
+            dragging ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700"
+          }`}
+        >
+          {busy ? <Spinner size={20} /> : <Icon.Upload size={22} />}
+        </motion.span>
+        <p className="mt-4 font-medium">
+          {busy ? "Uploading…" : dragging ? "Drop to upload" : "Drag files here, or click to choose"}
+        </p>
+        <p className="mt-1 text-sm text-subtle">PDF, Word (.docx), Excel (.xlsx), CSV or TXT · max 20 MB</p>
+        <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-subtle">
+          <Icon.Lock size={12} />
           Don&apos;t upload passwords or sensitive personal data. Scanned PDFs and photos can&apos;t be read yet.
         </p>
         <input
@@ -143,43 +194,64 @@ export default function FilesTab({ club, isOwner }: ClubContext) {
             e.target.value = "";
           }}
         />
-      </div>
+      </motion.div>
 
       {club.plan === "free" && (
-        <p className={`text-sm ${atLimit ? "text-amber-700" : "text-zinc-500"}`}>
-          {docs.length} of {FREE_FILE_LIMIT} free files used.
-          {atLimit && " Upgrade on the Billing tab for unlimited files."}
-        </p>
+        <div className="max-w-sm space-y-1.5">
+          <p className={`text-sm ${atLimit ? "text-warning-700" : "text-subtle"}`}>
+            {docs.length} of {FREE_FILE_LIMIT} free files used.
+            {atLimit && " Upgrade on the Billing tab for unlimited files."}
+          </p>
+          <ProgressBar value={docs.length / FREE_FILE_LIMIT} tone={atLimit ? "warning" : "brand"} />
+        </div>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      <AnimatePresence>{error && <Notice>{error}</Notice>}</AnimatePresence>
 
       {docs.length === 0 ? (
-        <p className="text-zinc-500">No files yet.</p>
+        <p className="py-4 text-center text-sm text-subtle">No files yet.</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
-          {docs.map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <div className="truncate font-medium">{d.filename}</div>
-                {d.status === "failed" && d.error && <div className="text-sm text-red-600">{d.error}</div>}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <span className={`rounded px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[d.status]}`}>
-                  {d.status === "processing" ? "Processing" : d.status === "ready" ? "Ready" : "Failed"}
-                </span>
-                {d.status === "failed" && (
-                  <button onClick={() => process(d.id)} className="text-sm text-indigo-700 hover:underline">
-                    Retry
-                  </button>
-                )}
-                {isOwner && (
-                  <button onClick={() => remove(d)} className="text-sm text-zinc-500 hover:text-red-600">
-                    Delete
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
+        <ul className="card divide-y divide-line overflow-hidden">
+          <AnimatePresence initial={false}>
+            {docs.map((d) => (
+              <motion.li
+                key={d.id}
+                layout="position"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0, transition: softSpring }}
+                exit={{ opacity: 0, transition: quickFade }}
+                className="flex items-center justify-between gap-3 px-4 py-3"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-canvas text-subtle ring-1 ring-line">
+                    <Icon.File size={17} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{d.filename}</div>
+                    {d.status === "failed" && d.error && <div className="text-sm text-danger-700">{d.error}</div>}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <StatusBadge status={d.status} />
+                  {d.status === "failed" && (
+                    <Button onClick={() => process(d.id)} className="btn btn-ghost btn-sm text-brand-700">
+                      <Icon.Refresh size={14} />
+                      Retry
+                    </Button>
+                  )}
+                  {isOwner && (
+                    <Button
+                      onClick={() => remove(d)}
+                      className="btn btn-ghost btn-sm hover:bg-danger-50! hover:text-danger-700!"
+                      aria-label={`Delete ${d.filename}`}
+                    >
+                      <Icon.Trash size={14} />
+                      <span className="hidden sm:inline">Delete</span>
+                    </Button>
+                  )}
+                </div>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
       )}
     </div>
