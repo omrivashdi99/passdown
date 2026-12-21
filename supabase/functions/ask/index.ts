@@ -53,9 +53,13 @@ serve(async (req, body) => {
     ...(answers ?? []).map((a) => ({ name: "Leader's answer", text: `Q: ${a.question}\nA: ${a.answer}` })),
   ];
 
-  await admin.from("usage").upsert({ club_id: clubId, year_month: ym, questions_asked: asked + 1 });
+  const countQuestion = () =>
+    admin.from("usage").upsert({ club_id: clubId, year_month: ym, questions_asked: asked + 1 });
 
-  if (!sources.length) return json({ answer: NOT_FOUND, sources: [] });
+  if (!sources.length) {
+    await countQuestion();
+    return json({ answer: NOT_FOUND, sources: [] });
+  }
 
   const context = sources.map((s, i) => `SOURCE ${i + 1} [${s.name}]:\n${s.text}`).join("\n\n---\n\n");
   const raw = await chat(SYSTEM, `SOURCES:\n${context}\n\nQUESTION: ${question}`, true);
@@ -71,6 +75,7 @@ serve(async (req, body) => {
     throw new HttpError(502, "The AI returned an unexpected format. Please try again.");
   }
   if (answer.trim() === NOT_FOUND) used = [];
+  await countQuestion(); // only after a successful AI answer
 
   return json({ answer, sources: [...new Set(used)] });
 });
