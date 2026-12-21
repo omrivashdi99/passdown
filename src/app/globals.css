@@ -295,3 +295,15 @@
   }
 }
 
+
+/* "Download PDF" on the guide tab: print only the guide. */
+@media print {
+  body * { visibility: hidden !important; }
+  .guide, .guide * { visibility: visible !important; }
+  .guide {
+    position: absolute; left: 0; top: 0; width: 100%;
+    border: 0 !important; box-shadow: none !important; padding: 0 !important;
+    transform: none !important; opacity: 1 !important;
+  }
+  @page { margin: 18mm; }
+}
