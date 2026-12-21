@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/useUser";
@@ -13,14 +13,19 @@ export default function InviteView() {
   const router = useRouter();
   const { user } = useUser(); // sends logged-out visitors to sign in, then back here
   const [error, setError] = useState("");
+  const started = useRef(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || started.current) return;
+    started.current = true; // the user object can arrive twice; accept the invite only once
     supabase()
       .rpc("accept_invite", { p_token: token })
-      .then(({ data, error }) => {
-        if (error) setError(error.message);
-        else router.replace(`/clubs/${data}?tab=guide`);
+      .then(async ({ data, error }) => {
+        if (!error) return router.replace(`/clubs/${data}?tab=guide`);
+        // Already used? If this person is already in the club, just open it.
+        const { data: clubId } = await supabase().rpc("invite_club_if_member", { p_token: token });
+        if (clubId) router.replace(`/clubs/${clubId}?tab=guide`);
+        else setError(error.message);
       });
   }, [user, token, router]);
 
