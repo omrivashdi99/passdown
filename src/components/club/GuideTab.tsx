@@ -50,11 +50,17 @@ export default function GuideTab({ club }: ClubContext) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button onClick={generate} disabled={busy || !canRegenerate} className="btn btn-primary">
           {busy ? <Spinner /> : guide ? <Icon.Refresh /> : <Icon.Sparkle />}
           {busy ? "Writing the guide… (about 30 seconds)" : guide ? "Regenerate guide" : "Generate handover guide"}
         </Button>
+        {guide && !busy && (
+          <Button onClick={() => window.print()} className="btn btn-secondary">
+            <Icon.File />
+            Download PDF
+          </Button>
+        )}
         {guide && (
           <span className="text-sm text-subtle">Last generated {new Date(guide.created_at).toLocaleString()}</span>
         )}
