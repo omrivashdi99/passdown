@@ -15,6 +15,16 @@ Rules:
 - Never reveal passwords or login details.
 Reply only with JSON: {"answer":"<answer>","sources":["<file names you actually used>"]}`;
 
+const REPLY_SCHEMA = {
+  type: "object",
+  properties: {
+    answer: { type: "string" },
+    sources: { type: "array", items: { type: "string" } },
+  },
+  required: ["answer", "sources"],
+  additionalProperties: false,
+};
+
 serve(async (req, body) => {
   const { client } = await requireUser(req);
   const clubId = body.club_id;
@@ -62,7 +72,7 @@ serve(async (req, body) => {
   }
 
   const context = sources.map((s, i) => `SOURCE ${i + 1} [${s.name}]:\n${s.text}`).join("\n\n---\n\n");
-  const raw = await chat(SYSTEM, `SOURCES:\n${context}\n\nQUESTION: ${question}`, true);
+  const raw = await chat(SYSTEM, `SOURCES:\n${context}\n\nQUESTION: ${question}`, REPLY_SCHEMA);
 
   let answer = NOT_FOUND;
   let used: string[] = [];

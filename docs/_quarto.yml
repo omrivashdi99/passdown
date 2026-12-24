@@ -1,0 +1,30 @@
+project:
+  type: book
+  output-dir: _book
+book:
+  title: "PassDown: Project Documentation"
+  author: "Marco Fnounou, Omri Vashdi and Ivan Zinglier"
+  chapters:
+    - index.md
+    - prd.md
+    - user-guide.md
+    - installation-guide.md
+    - developer-guide.md
+    - part: "Specs for changes"
+      chapters:
+        - specs/001-interface-redesign.md
+        - specs/002-document-path-check.md
+        - specs/003-invite-accepted-once.md
+        - specs/004-count-answered-questions.md
+        - specs/005-guide-pdf-download.md
+        - specs/006-new-ai-model.md
+        - specs/007-safe-text-splitting.md
+        - specs/008-owner-invite-promotes.md
+        - specs/009-retry-stuck-files.md
+        - specs/010-keep-answer-while-editing.md
+        - specs/011-home-page-example.md
+    - releases.md
+format:
+  html:
+    theme: cosmo
+    toc: true

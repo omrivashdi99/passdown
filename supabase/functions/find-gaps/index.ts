@@ -18,6 +18,23 @@ Write 5 to 8 short, specific questions the outgoing leader can answer in one or 
 Never ask for passwords, login details or sensitive personal data.
 Reply only with JSON: {"questions":[{"topic":"<checklist topic word>","question":"<question>"}]}`;
 
+const REPLY_SCHEMA = {
+  type: "object",
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { topic: { type: "string" }, question: { type: "string" } },
+        required: ["topic", "question"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["questions"],
+  additionalProperties: false,
+};
+
 serve(async (req, body) => {
   const { client } = await requireUser(req);
   const clubId = body.club_id;
@@ -35,7 +52,7 @@ serve(async (req, body) => {
   const raw = await chat(
     SYSTEM,
     `CHECKLIST:\n${CHECKLIST.map((c) => `- ${c}`).join("\n")}\n\nQUESTIONS ALREADY ASKED (do not repeat):\n${alreadyAsked}\n\nCLUB MATERIAL:\n${material.text}`,
-    true,
+    REPLY_SCHEMA,
   );
 
   let questions: { topic: string; question: string }[] = [];

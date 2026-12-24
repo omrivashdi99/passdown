@@ -18,6 +18,7 @@ type Gap = {
 export default function GapsTab({ club }: ClubContext) {
   const [gaps, setGaps] = useState<Gap[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -46,12 +47,20 @@ export default function GapsTab({ club }: ClubContext) {
     setBusy(false);
   }
 
-  async function save(gap: Gap, status: "answered" | "skipped" | "open") {
+  async function save(gap: Gap, status: "answered" | "skipped") {
     const answer = status === "answered" ? (drafts[gap.id] ?? gap.answer ?? "").trim() : null;
     if (status === "answered" && !answer) return;
     const { error } = await supabase().from("gap_questions").update({ answer, status }).eq("id", gap.id);
     if (error) return setError(error.message);
+    setError("");
+    setEditing(null);
     await load();
+  }
+
+  // The saved answer stays in the database until a new one is saved.
+  function edit(gap: Gap) {
+    setDrafts({ ...drafts, [gap.id]: gap.answer ?? "" });
+    setEditing(gap.id);
   }
 
   const open = gaps.filter((g) => g.status === "open");
@@ -144,12 +153,37 @@ export default function GapsTab({ club }: ClubContext) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{g.question}</p>
-                    <p className={`mt-0.5 ${g.status === "skipped" ? "text-subtle italic" : "text-muted"}`}>
-                      {g.status === "skipped" ? "Skipped" : g.answer}
-                    </p>
-                    <button onClick={() => save(g, "open")} className="link mt-1.5 cursor-pointer text-xs">
-                      Edit
-                    </button>
+                    {editing === g.id ? (
+                      <>
+                        <textarea
+                          value={drafts[g.id] ?? ""}
+                          onChange={(e) => setDrafts({ ...drafts, [g.id]: e.target.value })}
+                          rows={2}
+                          placeholder="Your answer (no passwords)"
+                          aria-label={`Answer: ${g.question}`}
+                          className="input mt-2"
+                          autoFocus
+                        />
+                        <div className="mt-2 flex gap-2">
+                          <Button onClick={() => save(g, "answered")} className="btn btn-primary btn-sm">
+                            <Icon.Check size={14} />
+                            Save answer
+                          </Button>
+                          <Button onClick={() => setEditing(null)} className="btn btn-ghost btn-sm">
+                            Cancel
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p className={`mt-0.5 ${g.status === "skipped" ? "text-subtle italic" : "text-muted"}`}>
+                          {g.status === "skipped" ? "Skipped" : g.answer}
+                        </p>
+                        <button onClick={() => edit(g)} className="link mt-1.5 cursor-pointer text-xs">
+                          Edit
+                        </button>
+                      </>
+                    )}
                   </div>
                 </motion.li>
               ))}

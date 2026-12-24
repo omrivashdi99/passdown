@@ -84,7 +84,7 @@ export const yearMonth = () => new Date().toISOString().slice(0, 7);
 // OpenAI (plain fetch, key stays on the server)
 // ---------------------------------------------------------------------------
 
-const CHAT_MODEL = () => Deno.env.get("OPENAI_CHAT_MODEL") ?? "gpt-4o-mini";
+const CHAT_MODEL = () => Deno.env.get("OPENAI_CHAT_MODEL") ?? "gpt-6-luna";
 const EMBED_MODEL = "text-embedding-3-small"; // 1536 dimensions, matches vector(1536)
 
 async function openai(path: string, payload: unknown) {
@@ -110,13 +110,19 @@ export async function embed(texts: string[]): Promise<number[][]> {
   return out;
 }
 
-export async function chat(system: string, user: string, jsonMode = false): Promise<string> {
+/** Ask the AI. Pass a JSON schema to get a reply in exactly that shape. */
+export async function chat(system: string, user: string, schema?: Record<string, unknown>): Promise<string> {
+  const model = CHAT_MODEL();
+  // GPT-6 models reason before they answer and don't take `temperature`; older models do.
+  const gpt6 = model.startsWith("gpt-6");
   const data = await openai("chat/completions", {
-    model: CHAT_MODEL(),
-    temperature: 0.2,
-    ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+    model,
+    ...(gpt6 ? { reasoning_effort: "low" } : { temperature: 0.2 }),
+    ...(schema
+      ? { response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema } } }
+      : {}),
     messages: [
-      { role: "system", content: system },
+      { role: gpt6 ? "developer" : "system", content: system },
       { role: "user", content: user },
     ],
   });

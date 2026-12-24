@@ -3,29 +3,10 @@ import { Buffer } from "node:buffer";
 import { extractText, getDocumentProxy } from "npm:unpdf@1";
 import mammoth from "npm:mammoth@1";
 import * as XLSX from "npm:xlsx@0.18.5";
+import { chunkText } from "../_shared/chunk.ts";
 import { adminClient, embed, HttpError, json, requireUser, serve, yearMonth } from "../_shared/utils.ts";
 
-const CHUNK_CHARS = 1200;
 const ROWS_PER_CHUNK = 15;
-
-/** Split prose into ~CHUNK_CHARS pieces on paragraph and sentence boundaries. */
-function chunkText(text: string): string[] {
-  const paragraphs = text.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  const chunks: string[] = [];
-  let current = "";
-  for (const para of paragraphs) {
-    const pieces = para.length > CHUNK_CHARS ? para.match(/[^.!?]+[.!?]*\s*/g) ?? [para] : [para];
-    for (const piece of pieces) {
-      if (current && current.length + piece.length > CHUNK_CHARS) {
-        chunks.push(current.trim());
-        current = "";
-      }
-      current += (current ? "\n\n" : "") + piece;
-    }
-  }
-  if (current.trim()) chunks.push(current.trim());
-  return chunks;
-}
 
 /** Spreadsheets: a few rows per chunk, each chunk repeats the sheet name and header row. */
 function chunkWorkbook(buf: ArrayBuffer): string[] {

@@ -36,3 +36,9 @@ Storage, Edge Functions) + OpenAI + Stripe (test mode) + Vercel. Read `PARTNER_S
 - Don't run `npm audit fix --force` or upgrade major versions.
 - AI answers must only use the club's own files and must cite them. "Ask" says
   "I couldn't find that in your club's files." when nothing matches.
+
+## Documentation
+- All documentation is a Quarto book in docs/ (not published; preview with `quarto preview docs`). Follow the project-docs skill.
+- Before you change the app, write a spec in docs/specs/ and wait for approval.
+- After every change, and before every push, update the docs that the change touches and run `quarto render docs`.
+- Never put keys, passwords or tokens in the docs or in any committed file.

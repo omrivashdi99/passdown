@@ -18,6 +18,7 @@ type Doc = {
 
 const ACCEPT = ".pdf,.docx,.xlsx,.xls,.csv,.txt,.md";
 const FREE_FILE_LIMIT = 3;
+const STUCK_AFTER_MS = 3 * 60 * 1000; // longer than reading a file should take
 
 const STATUS_STYLE: Record<Doc["status"], string> = {
   processing: "bg-warning-50 text-warning-700 ring-1 ring-warning-600/15",
@@ -53,6 +54,8 @@ export default function FilesTab({ club, isOwner }: ClubContext) {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
+  const [retrying, setRetrying] = useState<string[]>([]);
+  const [now, setNow] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -62,6 +65,7 @@ export default function FilesTab({ club, isOwner }: ClubContext) {
       .eq("club_id", club.id)
       .order("created_at");
     setDocs((data as Doc[]) ?? []);
+    setNow(Date.now());
   }, [club.id]);
 
   useEffect(() => {
@@ -83,6 +87,15 @@ export default function FilesTab({ club, isOwner }: ClubContext) {
     }
     await load();
   }
+
+  async function retry(documentId: string) {
+    setError("");
+    setRetrying((ids) => [...ids, documentId]);
+    await process(documentId);
+    setRetrying((ids) => ids.filter((id) => id !== documentId));
+  }
+
+  const isStuck = (d: Doc) => d.status === "processing" && now - new Date(d.created_at).getTime() > STUCK_AFTER_MS;
 
   async function upload(files: FileList | File[]) {
     setError("");
@@ -228,14 +241,21 @@ export default function FilesTab({ club, isOwner }: ClubContext) {
                   <div className="min-w-0">
                     <div className="truncate font-medium">{d.filename}</div>
                     {d.status === "failed" && d.error && <div className="text-sm text-danger-700">{d.error}</div>}
+                    {isStuck(d) && !retrying.includes(d.id) && (
+                      <div className="text-sm text-warning-700">This is taking too long. Click Retry.</div>
+                    )}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <StatusBadge status={d.status} />
-                  {d.status === "failed" && (
-                    <Button onClick={() => process(d.id)} className="btn btn-ghost btn-sm text-brand-700">
-                      <Icon.Refresh size={14} />
-                      Retry
+                  {(d.status === "failed" || isStuck(d)) && (
+                    <Button
+                      onClick={() => retry(d.id)}
+                      disabled={retrying.includes(d.id)}
+                      className="btn btn-ghost btn-sm text-brand-700"
+                    >
+                      {retrying.includes(d.id) ? <Spinner size={14} /> : <Icon.Refresh size={14} />}
+                      {retrying.includes(d.id) ? "Retrying…" : "Retry"}
                     </Button>
                   )}
                   {isOwner && (

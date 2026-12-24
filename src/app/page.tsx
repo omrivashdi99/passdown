@@ -306,7 +306,7 @@ function HeroDemo() {
                     transition={softSpring}
                   >
                     <p>
-                      You spent <strong>$1,240</strong>: $860 on the venue and $380 on catering.
+                      You spent <strong>$425</strong>: $340 on pizza and $85 on decorations.
                     </p>
                     <span className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-canvas px-2 py-0.5 text-xs text-muted ring-1 ring-line">
                       <Icon.File size={12} />
