@@ -1,6 +1,6 @@
 # Spec 008: An Owner invite can promote a member
 
-**Status:** changed in the code on 2026-12-23. Not online yet, and not yet tested with real accounts.
+**Status:** live since 2026-12-23. Not yet tested with real accounts.
 
 ## Goal
 A member who opened an Owner invite stayed a member, and the invite was used up.

@@ -1,6 +1,6 @@
 # Spec 010: Keep the saved answer while editing
 
-**Status:** changed in the code on 2026-12-23. Not online yet, and not yet tested with real accounts.
+**Status:** live since 2026-12-23. Tested on the live site.
 
 ## Goal
 Clicking Edit deleted the saved answer straight away.

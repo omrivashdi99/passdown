@@ -1,6 +1,6 @@
 # Spec 009: Retry a stuck file
 
-**Status:** changed in the code on 2026-12-23. Not online yet, and not yet tested with real accounts.
+**Status:** live since 2026-12-23. Not yet tested with a stuck file.
 
 ## Goal
 If reading a file was interrupted, it stayed on Processing with no way to try again.

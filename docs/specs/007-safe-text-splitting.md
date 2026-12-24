@@ -1,6 +1,6 @@
 # Spec 007: Keep amounts whole when splitting text
 
-**Status:** changed in the code on 2026-12-23. Not online yet, and not yet tested with real accounts.
+**Status:** live since 2026-12-23. Tested with sample text only, not yet with a long file on the live site.
 
 ## Goal
 Long paragraphs were cut at every period, so $340.50 or an email address could be broken in two.

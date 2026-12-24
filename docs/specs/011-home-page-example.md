@@ -1,6 +1,6 @@
 # Spec 011: Match the home page to the sample files
 
-**Status:** changed in the code on 2026-12-23. Not online yet, and not yet tested with real accounts.
+**Status:** live since 2026-12-23.
 
 ## Goal
 The home page example said $1,240, but the sample files say $425.

@@ -1,6 +1,6 @@
 # Spec 006: Move to a new AI model
 
-**Status:** changed in the code on 2026-12-23. Not online yet, and not yet tested with real accounts.
+**Status:** live since 2026-12-23. Tested on the live site: gap questions, the guide and Ask all work.
 
 ## Goal
 OpenAI shuts down `gpt-4o-mini` on January 14, 2027. Without this change, Fill the gaps, the guide and Ask stop working.
